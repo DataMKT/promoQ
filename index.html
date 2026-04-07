@@ -1,0 +1,879 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Reclamos Promo Quilmes</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:system-ui,sans-serif;background:#f8fafc;color:#1f2937;padding:20px;min-height:100vh}
+h1{font-size:22px;font-weight:700}
+h3{font-size:14px;font-weight:700;color:#374151;margin-bottom:16px}
+.header{background:linear-gradient(135deg,#1d4ed8,#7c3aed);border-radius:16px;padding:24px;margin-bottom:20px;color:white;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px}
+.header-badge{background:rgba(255,255,255,0.15);border-radius:12px;padding:12px 20px;text-align:center}
+.header-badge .big{font-size:28px;font-weight:700}
+.header-badge .small{font-size:12px;opacity:.8}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin-bottom:20px}
+.kpi{background:white;border-radius:12px;padding:14px;cursor:pointer;border:2px solid transparent;box-shadow:0 1px 3px rgba(0,0,0,.08);transition:all .2s}
+.kpi:hover{transform:translateY(-1px)}
+.kpi .kpi-n{font-size:22px;font-weight:700}
+.kpi .kpi-label{font-size:11px;color:#6b7280;margin-top:2px;line-height:1.3}
+.filters{background:white;border-radius:12px;padding:16px;margin-bottom:16px;box-shadow:0 1px 3px rgba(0,0,0,.08);display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.filters select,.filters input{padding:8px 12px;border-radius:8px;border:1px solid #e5e7eb;font-size:13px;background:white;cursor:pointer;outline:none}
+.filters input{flex:1;min-width:200px}
+.btn-clear{padding:8px 14px;border-radius:8px;border:none;background:#fee2e2;color:#dc2626;font-size:13px;cursor:pointer;font-weight:600;display:none}
+.tabs{display:flex;gap:4px;margin-bottom:0}
+.tab-btn{padding:10px 18px;border-radius:10px 10px 0 0;border:none;cursor:pointer;font-size:13px;font-weight:600;background:#e2e8f0;color:#64748b;transition:all .2s}
+.tab-btn.active{background:white;color:#1d4ed8;box-shadow:0 -2px 8px rgba(0,0,0,.06)}
+.panel{background:white;border-radius:0 12px 12px 12px;padding:20px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.tab-content{display:none}
+.tab-content.active{display:block}
+/* Resumen grid */
+.resumen-grid{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+@media(max-width:640px){.resumen-grid{grid-template-columns:1fr}}
+/* Bar chart */
+.bar-row{display:flex;align-items:center;gap:8px;font-size:12px;margin-bottom:6px}
+.bar-label{width:200px;flex-shrink:0;text-align:right;color:#374151;line-height:1.3}
+.bar-track{flex:1;background:#f3f4f6;border-radius:4px;height:22px;position:relative;overflow:hidden}
+.bar-fill{position:absolute;left:0;top:0;height:100%;border-radius:4px;transition:width .3s}
+.bar-n{position:absolute;left:6px;top:3px;font-size:11px;color:white;font-weight:600;z-index:1}
+/* Tendencia */
+.trend-wrap{display:flex;align-items:flex-end;gap:6px;height:180px;padding:0 4px;overflow-x:auto}
+.trend-col{flex:1;min-width:36px;display:flex;flex-direction:column;align-items:center;gap:4px}
+.trend-n{font-size:11px;color:#6b7280;font-weight:600}
+.trend-bar{width:100%;background:#4f46e5;border-radius:4px 4px 0 0;min-height:4px;transition:height .3s}
+.trend-label{font-size:10px;color:#9ca3af;transform:rotate(-45deg);transform-origin:top center;white-space:nowrap;margin-top:8px}
+/* Tabla */
+.table-info{margin-bottom:12px;font-size:13px;color:#6b7280}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{padding:10px 12px;text-align:left;font-weight:700;color:#374151;border-bottom:2px solid #e5e7eb;white-space:nowrap;background:#f8fafc}
+td{padding:8px 12px;border-bottom:1px solid #f1f5f9;max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+tr:nth-child(even){background:#f8fafc}
+.badge{padding:3px 8px;border-radius:20px;font-size:11px;font-weight:600;white-space:nowrap}
+.pagination{display:flex;justify-content:center;gap:8px;margin-top:16px;align-items:center}
+.pagination button{padding:6px 14px;border-radius:8px;border:1px solid #e5e7eb;cursor:pointer;font-size:13px}
+.pagination button:disabled{color:#d1d5db;cursor:default;background:#f9fafb}
+.pagination button:not(:disabled){background:white;color:#374151}
+.pagination span{font-size:13px;color:#6b7280;padding:0 4px}
+.no-data{color:#9ca3af;font-size:13px;text-align:center;padding:20px}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div>
+    <h1>🍺 Reclamos Promo Quilmes</h1>
+    <p style="margin-top:4px;opacity:.8;font-size:14px">Panel de seguimiento · <span id="total-count"></span> reclamos totales</p>
+  </div>
+  <div class="header-badge">
+    <div class="big" id="filtered-count">0</div>
+    <div class="small">con filtros actuales</div>
+  </div>
+</div>
+
+<div class="kpis" id="kpis"></div>
+
+<div class="filters">
+  <select id="sel-cat" onchange="applyFilters()">
+    <option value="Todas">Todas las categorías</option>
+  </select>
+  <select id="sel-date" onchange="applyFilters()">
+    <option value="Todas">Todas las fechas</option>
+    <option value="3/16–3/31">3/16/26 – 3/31/26</option>
+    <option value="4/1">4/1/26</option>
+    <option value="4/3">4/3/26</option>
+    <option value="4/4">4/4/26</option>
+    <option value="4/5">4/5/26</option>
+    <option value="4/6">4/6/26</option>
+    <option value="4/7">4/7/26</option>
+  </select>
+  <input type="text" id="search-input" placeholder="🔍 Buscar por nombre o descripción..." oninput="applyFilters()"/>
+  <button class="btn-clear" id="btn-clear" onclick="clearFilters()">✕ Limpiar</button>
+</div>
+
+<div class="tabs">
+  <button class="tab-btn active" onclick="switchTab('resumen',this)">📊 Resumen</button>
+  <button class="tab-btn" onclick="switchTab('tendencia',this)">📈 Tendencia</button>
+  <button class="tab-btn" onclick="switchTab('tabla',this)">📋 Tabla</button>
+</div>
+
+<div class="panel">
+  <div id="tab-resumen" class="tab-content active">
+    <div class="resumen-grid">
+      <div><h3>Categorías principales</h3><div id="chart-cats"></div></div>
+      <div><h3 id="subcat-title">Subcategorías · vista filtrada</h3><div id="chart-subcats"></div></div>
+    </div>
+  </div>
+  <div id="tab-tendencia" class="tab-content">
+    <h3>Reclamos por día</h3>
+    <div class="trend-wrap" id="chart-trend"></div>
+  </div>
+  <div id="tab-tabla" class="tab-content">
+    <div class="table-info" id="table-info"></div>
+    <div style="overflow-x:auto">
+      <table>
+        <thead><tr><th>ID</th><th>Fecha</th><th>Nombre</th><th>Categoría</th><th>Subcategoría</th><th>Descripción</th></tr></thead>
+        <tbody id="table-body"></tbody>
+      </table>
+    </div>
+    <div class="pagination" id="pagination"></div>
+  </div>
+</div>
+
+<script>
+const CAT_COLORS={"🍺 Problema con el Premio":"#f59e0b","📍 Problema de Ubicación":"#3b82f6","🔄 Problema con Generación de Canje":"#10b981","❌ Código Inválido / Bloqueo":"#ef4444","Otro / Indefinido":"#8b5cf6"};
+const BAR_BG={"🍺 Problema con el Premio":"#fef3c7","📍 Problema de Ubicación":"#dbeafe","🔄 Problema con Generación de Canje":"#d1fae5","❌ Código Inválido / Bloqueo":"#fee2e2","Otro / Indefinido":"#ede9fe"};
+const PAGE_SIZE=20;
+let currentPage=0,filteredData=[],activeCatFilter="Todas";
+
+const RAW=`1|3/16|Djfjfj|Con mi premio|⚽ Pelotas, banderas, vasos|El pedido superó el tiempo estimado de entrega.||
+2|3/16|D|Con mi premio.|⚽ Pelotas, banderas, vasos|El pedido superó el tiempo estimado de entrega.||
+3|3/19|Test|Prueba||||
+4|3/19|test|Con mi premio.|🍺 Cervezas (4 pack latón)||envie la ubicación y me dio este formulario|
+5|3/20|Mora Teixeira|Con mi premio.|⚽ Pelotas, banderas, vasos|El producto entregado no coincide con el ganado.||
+7|3/20|Mora Teixeira|Con la ubicación.|||El mapa no devuelve locales cercanos.|
+8|3/30|Nahuel Diaz|Coloqué ese codigo y me sale que no está en la base de datos.||||
+9|3/31|Romina Rojas|Me dice que el código no esta en la base de datos||||
+10|3/31|Nicolas guzman|No ingresa el código que sale en mi laton||||
+11|3/31|Lautaro Flores|Consulta sobre bases y condiciones||||
+12|4/1|Andrea Barreiro|Con la ubicación.|||No figura la ubicación.|
+13|4/1|Omar ferrero|Con la generación del canje.||||No me quieren dar el premio
+14|4/1|Omar ferrero|Con mi premio.|🍺 Cervezas (4 pack latón)|No tienen la promoción||
+15|4/1|Omar|Con la ubicación.|||El mapa no devuelve locales cercanos.|
+16|4/1|Valentina Liand|Con la ubicación.|||El mapa no devuelve locales cercanos.|
+17|4/1|Rodrigo scarafiocca|Con la ubicación.|||El mapa no devuelve locales cercanos.|
+18|4/1|Rodrigo scarafiocca|Con la ubicación.|||El mapa no devuelve locales cercanos.|
+19|4/1|Paul Cotacachi|Con la ubicación.|||El mapa no devuelve locales cercanos.|
+20|4/1|Espinosa katia|Con la ubicación.|||El mapa no devuelve locales cercanos.|
+21|4/1|Roberto Calderón|Con la ubicación.|||El mapa no devuelve locales cercanos.|
+22|4/1|Roberto Calderón|Con la generación del canje.||||Se cortó la conexión
+23|4/1|Cristian Chabetto|Con la generación del canje.||||se corto la conexion
+24|4/1|Leonardo feito|Con la ubicación.|||El mapa no devuelve locales cercanos.|
+25|4/1|Joaquín Torres|Compartí mi dirección y se cortó la conexión||||
+26|4/1|Agustín feito|Con la ubicación.|||El mapa no devuelve locales cercanos.|
+27|4/1|Paola rossi|Con la generación del canje.||||Uds mandaron msj q tienen problemas p el canje
+28|4/1|María Ruiz|Con la ubicación.|||El mapa no devuelve locales cercanos.|
+29|4/1|Federico davila|Con la ubicación.|||No figura la ubicación.|
+30|4/1|Norberto Pereyr|Con la ubicación.|||El mapa no devuelve locales cercanos.|
+31|4/1|Paola rossi|Con la generación del canje.||||Enviaron msj diciendo q hay problemas c el canje
+32|4/1|Paola rossi|Con la generación del canje.||||se corto la conexion dice pack asegurado pero no me dieron cómo canjear
+33|4/1|Paola rossi|Con la generación del canje.||||4to six pack inconvenientes c el canje
+34|4/1|Cristian Chabetto|Con la generación del canje.||||se corto la comunicación y me derivaron a este formulario
+35|4/1|Laura Baldini|Con la ubicación.|||El mapa no devuelve locales cercanos.|
+36|4/1|Franco Spigatin|Con la ubicación.|||El mapa no devuelve locales cercanos.|
+37|4/1|Carlos Hernandez|Con la ubicación.|||El mapa no devuelve locales cercanos.|
+38|4/1|Federico davila|Con la ubicación.|||No figura la ubicación.|
+39|4/1|Federico davila|Con la ubicación.|||No figura la ubicación.|
+40|4/1|federico davila|Con la ubicación.|||No figura la ubicación.|
+41|4/1|Matías silva|Con la generación del canje.||||Se cortó la conexión
+42|4/1|Facundo de iraola|Con la ubicación.|||Se cortó la conexión|
+43|4/1|Hernan Varas|Con la generación del canje.||||No me dicen dónde puedo canjear mi premio
+44|4/1|Federico davila|Con la ubicación.|||No figura la ubicación.|
+45|4/1|Franco arnaldi|Con la generación del canje.||||Se cortó la conexión de internet
+46|4/1|Gustavo Porporatto|Con la generación del canje.||||No terminó el procedimiento
+47|4/1|Luciano maidan|Con la ubicación.|||El mapa no devuelve locales cercanos.|
+48|4/1|Bautista grigera|Con mi premio.|🍺 Cervezas (4 pack latón)|No me quisieron canjear.||
+49|4/1|Gustavo Porporatto|No terminó de darme el código de canje||||
+50|4/1|Mariana Santilli|Con la ubicación.|||No figura la ubicación.|
+51|4/1|Martín Nicolás|Con la ubicación.|||El mapa no devuelve locales cercanos.|
+52|4/1|María Emilia vargas|Con la generación del canje.||||Se cortó la red y no terminé el paso de la ubicación
+53|4/1|Franco Arnaldi|Se cortó la conexión||||
+54|4/1|Jesica Soso|Con la generación del canje.||||Se perdió la conexión antes de que me dé el código
+55|4/1|Martín Nicolás|Me quedé sin internet cuando puse la ubicación||||
+56|4/1|Mariana Santilli|Con la ubicación.|||Problema con la ubicación en San Juan|
+57|4/1|Alberto monzón|Con la generación del canje.||||Dice que no es posible canjear mi premio
+58|4/1|Lautaro Salina|Con la generación del canje.||||Se cortó la conexión y no se pudo finalizar el canje
+59|4/1|Jorge|Con la ubicación.|||Se corto la conexión|
+60|4/1|Franco arnaldi|Con la generación del canje.||||Fallo la conexión de internet
+61|4/1|Enzo Machado|El bot dijo que perdió la conexión||||
+62|4/1|Alejandro Rubio|Con la ubicación.|||El mapa no devuelve locales cercanos.|
+63|4/1|Macarena Peralta|Con la ubicación.|||Problema de conexión|
+64|4/1|Facundo de iraola|Con la ubicación.|||No figura la ubicación.|
+65|4/1|daniel huelmo|Con mi premio.|🍺 Cervezas (4 pack latón)|no entro el canje||
+66|4/1|Valentina Peralta|Con la generación del canje.||||Carrefour desconoce la promo
+67|4/1|Daniela gomez|Con la generación del canje.||||Libertad dice que no conocen la promo
+68|4/1|Martina Raffaelli|Con la generación del canje.||||No me envió el código de canje
+69|4/3|Nicolas Ceillan|Con la generación del canje.||||No me encuentran los comercios
+70|4/3|ROMINA|Con la generación del canje.||||no pude canjear en ninguno de los comercios cercanos
+71|4/3|Julián Kinaszuk|Carrefour no sabe de la promo||||
+72|4/3|Joaquin|Con mi premio.|🍺 Cervezas (4 pack latón)|El comercio no cuenta con disponibilidad.||
+73|4/3|Romina Sanchez|Con la generación del canje.||||no pude canjear en ninguno de los comercios cercanos
+74|4/3|Jonatan Cabas|Con la ubicación.|||El mapa no devuelve locales cercanos.|
+75|4/3|Micaela Westplate|Con la generación del canje.||||Se cortó el internet
+76|4/3|Romina Sanchez|Con la generación del canje.||||No pude canjear en ninguno de los lugares sugeridos
+77|4/3|Federica Tojo|Con mi premio.|🍺 Cervezas (4 pack latón)|No me quisieron canjear.||
+78|4/3|Romina Sanchez|Con la generación del canje.||||No puedo canjear en ninguno de los lugares sugeridos
+79|4/3|Tojo|Con la generación del canje.||||Tarjeta roja porque esos codigos no son reales, me bloqueó
+80|4/3|Valeria bulacio|Con la generación del canje.||||No me dan el código para retirarlo
+81|4/3|Monica decima|Con la ubicación.|||No figura la ubicación.|
+82|4/3|ponce marcelo|la sucursal seleccionada no reconoce la promo||||
+83|4/3|John Gallagher|Con la generación del canje.||||Quería cambiar el lugar y se cayó la página
+84|4/3|Roman Caceres|Con la ubicación.|||El mapa no devuelve locales cercanos.|
+85|4/3|Jose luis flores|El lugar asignado no canjean los premios||||
+86|4/3|Riffo Javier|Con la ubicación.|||El mapa no devuelve locales cercanos.|
+87|4/3|John Gallagher|Con la generación del canje.||||Cuando quería cambiar el lugar de canje se me cayó la app
+88|4/3|Roman Caceres|Con la ubicación.|||No figura la ubicación.|
+89|4/3|Mauro ravassi|Con la generación del canje.||||Se corto la comunicación
+90|4/3|Natalia Meneses|Con la ubicación.|||En el local no estaban en conocimiento de la promo|
+91|4/3|Damian Vergara|Con el canje de mi premio||||
+92|4/3|Gonzalo Fernandez|Con la generación del canje.||||Del canje
+93|4/3|Gonzalo Fernandez|Con mi premio.|🍺 Cervezas (4 pack latón)|No me generó el cupón de canje||
+94|4/3|Marcela Duarte|Con la ubicación.|||No figura la ubicación.|
+95|4/3|Marcela Duarte|Con la generación del canje.||||Se salió la conexión
+96|4/3|Romina Atencio|Con la generación del canje.||||No me llegó el código para canjear
+97|4/3|Marcela Duarte|Con la generación del canje.||||Me quedé sin conexión justo para hacer el canje
+98|4/3|Miguel Comba|Al ir a retirar no estaban enterados de la promoción||||
+99|4/3|Lina pardo|Con la ubicación.|||No figura la ubicación.|
+100|4/3|Griselda Irigoin|Con la ubicación.|||El mapa no devuelve locales cercanos.|
+101|4/3|Ariana Matulich|Me dicen que no canjean la promo porque no la conocen||||
+102|4/3|Alexia Leguiza|Con la ubicación.|||Vine al destino y no me reconoce el canje|
+103|4/3|Alexia leguiza|Con la ubicación.|||No me reconoce el canje|
+104|4/3|Alexia Leguiza|Con la ubicación.|||No me reconoce el canje|
+105|4/3|Emiliano peralta|Con la generación del canje.||||No se pudo generar el código de canje en Carrefour
+106|4/3|Alexia Leguiza|Con mi premio.|🍺 Cervezas (4 pack latón)|No me quisieron canjear.||
+107|4/3|Alexia leguiza|Con mi premio.|🍺 Cervezas (4 pack latón)|No me quisieron canjear.||
+108|4/3|Ciro Cafaratti|Conexión||||
+109|4/3|Dario Ortiz|Con la generación del canje.||||El híper Libertad no tiene canje
+110|4/3|Gustavo Rebryk|Con la generación del canje.||||En Carrefour no sabían de la promo
+111|4/3|Augusto Mazzacane|No conocen la promo en Carrefour||||
+112|4/3|Blas Dulcich|Con la ubicación.|||El mapa no devuelve locales cercanos.|
+113|4/3|Ivan Elizondo|Con mi premio.|🍺 Cervezas (4 pack latón)|No me quisieron canjear.||
+114|4/3|Uriel Maldonado|Con mi premio.|🍺 Cervezas (4 pack latón)|No saben de la promo||
+115|4/3|Griselda Ramos|Con la ubicación.|||No sé la mandé bien|
+116|4/3|José Leguiza|Con la generación del canje.||||El comercio no acepta el canje
+117|4/3|José Leguiza|Con la generación del canje.||||El negocio no acepta el canje
+118|4/3|José Leguiza|Con la generación del canje.||||El negocio no acepta el canje
+119|4/3|Ricardo gutierrez|El libertad no me quiso recibir el canje||||
+120|4/3|Gisela Corvetto|El código es inválido siendo que la lata es una edición del mundial||||
+121|4/3|angelina Fernandez|Con mi premio.|🍺 Cervezas (4 pack latón)|El comercio no cuenta con disponibilidad.||
+122|4/3|Andrés Fernández|Se corta la conexión||||
+123|4/3|Sofía Morgante|No me aceptan el canje en el hipermercado libertad||||
+124|4/3|Norma Zoara|Con la generación del canje.||||No reconocen la promo mundial en los comercios
+125|4/3|Sebastian ghella|Con la generación del canje.||||Libertad de Rosario dice que no son punto de canje
+126|4/3|Sebastian ghella|Con la generación del canje.||||Libertad de Rosario dice que no son centro de canje
+127|4/3|Sebastian ghella|Con la generación del canje.||||Libertad de Rosario no son punto de canje
+128|4/3|Miguel Conforti|Con mi premio.|🍺 Cervezas (4 pack latón)|No me quisieron canjear.||
+129|4/3|Sebastian ghella|Con la generación del canje.||||Libertad de Rosario no son punto de canje
+130|4/3|Romina Figueroa|El local niega ser punto de retiro del premio.||||
+131|4/3|Griselda esposito|No hay stock en ningún lugar||||
+132|4/3|Nahuel Diaz|Varios códigos incorrectos, me van a bloquear la cuenta||||
+133|4/3|Carlos Salinas|Con la ubicación.|||El local no participa de la promoción|
+134|4/3|Noelia Gómez|Con mi premio.|🍺 Cervezas (4 pack latón)|No me quisieron canjear.||
+135|4/3|Noelia Gomez|Con mi premio.|🍺 Cervezas (4 pack latón)|No me quisieron canjear.||
+136|4/3|Noelia Gomez|Con mi premio.|🍺 Cervezas (4 pack latón)|No me quisieron canjear.||
+137|4/3|Nahuel Diaz|Varios códigos incorrectos y me van a bloquear la cuenta||||
+138|4/3|Jose Luis yañez|Con la generación del canje.||||Todavía no empezaron a recibir los canjes en el local
+139|4/3|Chino|No me quieren canjear los códigos||||
+140|4/3|Luciano Giuliani|Con mi premio.|🍺 Cervezas (4 pack latón)|No me quisieron canjear.||
+141|4/3|Luciano Giuliani|Con mi premio.|🍺 Cervezas (4 pack latón)|No me quisieron canjear.||
+142|4/3|Luciano Giuliani|Con mi premio.|🍺 Cervezas (4 pack latón)|No me quisieron canjear.||
+143|4/3|Silvana Arias|Con la generación del canje.||||No sé dónde canjear
+144|4/3|Jorgelina Sánchez|Con la generación del canje.||||Se cortó la conexión y no me pudieron dar el número de canje
+145|4/3|Alejandro Carrizo|Con la generación del canje.||||El kiosco desconoce la promo
+146|4/3|Silva mario|Con mi premio.|🍺 Cervezas (4 pack latón)|Dice que hubo un error en el premio de canje||
+147|4/3|Andrea Rios|Con la ubicación.|||El mapa no devuelve locales cercanos.|
+148|4/3|Nataniel Torres|Con la generación del canje.||||Luego de mandar ubicación me da error
+149|4/3|Aldana Gutierrez|Con la ubicación.|||No figura la ubicación.|
+150|4/3|Alejandro Carrizo|No tienen conocimiento de la promo y otras ubicaciones no existen||||
+151|4/3|Anabela Lantmann|Con la ubicación.|||El mapa no devuelve locales cercanos.|
+152|4/3|Fabricio espindola|Con la generación del canje.||||No me dejó seleccionar dónde retirar y el código dice que ya fue usado
+153|4/3|Anabela Lantmann|Con la generación del canje.||||Solo me dijo: hay problemas con tu canje
+154|4/3|Yonatan ramirez|Los lugares indicados no estaban adheridos a la promo||||
+155|4/3|Agustín feito|Con mi premio.|🍺 Cervezas (4 pack latón)|Al comercio le figura que el código no es válido.||
+156|4/3|Anabela Lantmann|Con la ubicación.|||Al mandar ubicación me dice que hay un problema con el canje|
+157|4/3|Franco Gagliardi|Con la generación del canje.||||Me derivó el bot de WhatsApp
+158|4/3|Juan Hipperdinger|Con la ubicación.|||El mapa no devuelve locales cercanos.|
+159|4/3|Juan hipperdinger|Con la ubicación.|||El mapa no devuelve locales cercanos.|
+160|4/3|Juan Hipperdinger|Con la ubicación.|||El mapa no devuelve locales cercanos.|
+161|4/3|Rossi paola|Con la generación del canje.||||Inconveniente p canjear premios
+162|4/3|Kevin herrera|Con la generación del canje.||||Elegí carrefour como lugar y me dio error
+163|4/3|Paola rossi|Con la generación del canje.||||Problemas p canje
+164|4/3|Paola rossi|Con la generación del canje.||||Inconvenientes c el canje
+165|4/3|Paola rossi|Con la generación del canje.||||Inconvenientes c el canje
+166|4/3|Laura Landi|Con la generación del canje.||||Cuando envié Carrefour saltó error de conexión
+167|4/3|Luciano Giuliani|Con mi premio.|🍺 Cervezas (4 pack latón)|No me quisieron canjear.||
+168|4/3|Alfonsina vasaro|Con mi premio.|🍺 Cervezas (4 pack latón)|Puse dirección y me envió acá||
+169|4/3|Luciano Giuliani|Con mi premio.|🍺 Cervezas (4 pack latón)|No me quisieron canjear.||
+170|4/3|Antonella Yanes|No tiene 8 letras abajo de la chapa||||
+171|4/3|Antonella Yanes|No toma la promo||||
+172|4/3|Antonella Yanes|No toma la promo porque no tiene 8 letras||||
+173|4/3|javier flores|Con la generación del canje.||||el codigo para el canje de mi premio
+174|4/3|Mauro Insaurralde|Con la ubicación.|||Perdió la conexion|
+175|4/3|Diego Coscarelli|Con la ubicación.|||El mapa no devuelve locales cercanos.|
+176|4/3|Dante Pegolotti|Con la ubicación.|||Puse la ubicación y me dice que perdió la conexión|
+177|4/3|Romina Atencio|Con la generación del canje.||||Me quedé sin conexión en el momento del canje
+178|4/3|Nicolas Silva|Con la generación del canje.||||Dice que se cortó la conexion y no pudo terminar el canje
+179|4/3|Nicolas Silva|Con mi premio.|🍺 Cervezas (4 pack latón)|No me quisieron canjear.||
+180|4/3|Guadalupe Rodriguez|Con la ubicación.|||El mapa no devuelve locales cercanos.|
+181|4/3|Abigail Muñoz|Con la ubicación.|||No figura la ubicación.|
+182|4/3|rolando dominguez|Con la ubicación.|||El mapa no devuelve locales cercanos.|
+183|4/3|Agustin Diaz|Con la ubicación.|||El mapa no devuelve locales cercanos.|
+184|4/3|Ayelen González|Me bloquearon y el codigo está bien pero no aparece en la base de datos||||
+185|4/3|Agustin Díaz|Con la ubicación.|||No figura la ubicación.|
+186|4/4|Ulises Requelme|Con la ubicación.|||El local de mi barrio dice que no me la puede dar|
+187|4/4|Nico esparza|Con mi premio.|🍺 Cervezas (4 pack latón)|Formulario||
+188|4/4|Nico esparza|Con mi premio.|🍺 Cervezas (4 pack latón)|Problema con el canje||
+189|4/4|Alcides Calderon|Con la generación del canje.||||Se cortó la conexión
+190|4/4|Cecilia garcia|Con la generación del canje.||||Estaba por elegir donde canjear y ya no pude hacer nada
+191|4/4|Jonathan lopresti|Con la ubicación.|||El local dice que no tiene esa promo|
+192|4/4|Mariel Garcia|Con la generación del canje.||||Se cortó la conexión cuando mandé la ubicación
+193|4/4|Kevin Alvarez|Con la generación del canje.||||Libertad de Rosario dice que no hacen el canje
+194|4/4|Abigail Prosman|Con la generación del canje.||||Fui al libertad de Rosario y no es un centro de cambio
+195|4/4|Hector villena|Con la ubicación.|||No figura la ubicación.|
+196|4/4|Pablo Roca|Con la generación del canje.||||Libertad de Godoy Cruz no conoce la promoción
+197|4/4|Nahuel Duaz|Con la generación del canje.||||Carrefour se negó a canjear
+198|4/4|Veronica Ielmini|No me entregaron el premio en Carrefour porque desconocen la promoción||||
+199|4/4|Juan hipperdinger|Con la ubicación.|||El mapa no devuelve locales cercanos.|
+200|4/4|Marilena Pereyra|Con la generación del canje.||||Generación de canje
+201|4/4|Aldana vera|Con la generación del canje.||||Hiper Libertad desconoce la promoción
+202|4/4|Juan hipperdinger|Con la ubicación.|||El mapa no devuelve locales cercanos.|
+203|4/4|Marina Martinez|El local más cercano no reconoce la existencia de la promo||||
+204|4/4|Aníbal cornejo|No están con la promoción en ninguno de los 3 locales||||
+205|4/4|Sergio|Con la ubicación.|||No supieron decirme|
+206|4/4|Carlos gatica|Con mi premio.|🍺 Cervezas (4 pack latón)|Me dice que no tienen la promo.||
+207|4/4|Marina Martinez|Con la ubicación.|||Me manda a una tómbola y otros puntos desconocen la promo|
+208|4/4|Ramon González|Con la generación del canje.||||En los lugares de canje no tienen la promo
+209|4/4|Marina Martinez|Con la ubicación.|||Me manda a una tómbola y otras opciones desconocen la promo|
+210|4/4|Marina Martinez|Me manda a una tómbola y las otras dos opciones no reconocen la promoción||||
+211|4/4|Marina Martinez|Me manda a una tómbola y las otras dos opciones no reconocen la promoción||||
+212|4/4|Susana zoloza|Con la ubicación.|||El mapa no devuelve locales cercanos.|
+213|4/4|Valeria Jaramillo|Con la generación del canje.||||No me dejó continuar el canje
+214|4/4|Francisco Gonzalez|Con la generación del canje.||||No me paso el numero de canje
+215|4/4|Cristian Zapata|Con la ubicación.|||El mapa no devuelve locales cercanos.|
+216|4/4|Agustin diaz|Con la ubicación.|||El mapa no devuelve locales cercanos.|
+217|4/4|Adrián Cabrera|Con la generación del canje.||||Fui a canjear al Libertad y me dijeron que no hacen canje
+218|4/4|Aníbal cornejo|Con la generación del canje.||||El código de canje les faltan más números
+219|4/4|Mara Perez|Con la generación del canje.||||No se pudo terminar el canje por Whatsapp
+220|4/4|Isaias Loza|Con la ubicación.|||No figura la ubicación.|
+221|4/4|Dario Castillo|Con la generación del canje.||||Libertad dice que no tienen la promoción
+222|4/4|Maximiliano solorza|Con la generación del canje.||||No me enviaron el código de canje por falta de conexión
+223|4/4|Alessandro Rocca|Con la generación del canje.||||Compartí mi ubicación y me tiró un error
+224|4/4|Juan hipperdinger|Con la ubicación.|||El mapa no devuelve locales cercanos.|
+225|4/4|Juan hipperdinger|Con la generación del canje.||||Me dice que gané pero no me dice dónde canjearlo
+226|4/4|Marianela santa cruz|El Libertad de Rosario no tiene esa promo||||
+227|4/4|Marianela Santa Cruz|Con mi premio.|🍺 Cervezas (4 pack latón)|No me quisieron canjear.||
+228|4/4|Silvia bertoni|El local que elegí no tiene la promoción||||
+229|4/4|Martín Barbaran|Carrefour San Juan no era un punto de canje||||
+230|4/4|Diego caraballo|Con la ubicación.|||No es la ubicación correcta|
+231|4/4|Gustavo cantero|Con mi premio.|🍺 Cervezas (4 pack latón)|El comercio me obliga a comprar algo previo.||
+232|4/4|Julio Bertoni|En el lugar del canje me dijeron que no los daban||||
+233|4/4|Angel romero|En el libertad no hacen los canjes||||
+234|4/4|Medina Juan|El comercio no reconoce la promo y pretende descuento solo si compra más||||
+235|4/4|Walter Coria|En el lugar de retiro desconocen ser centro de canje||||
+236|4/4|Juan Ducros|Con la ubicación.|||En Carrefour me dijeron que la promo no existe|
+237|4/4|Gustavo cantero|Con mi premio.|🍺 Cervezas (4 pack latón)|El comercio me obliga a comprar algo previo.||
+238|4/4|Edgardo Silveyra|Con la generación del canje.||||No me quisieron reconocer el premio en el Libertad
+239|4/4|Edgardo Silveyra|Con la generación del canje.||||No me quisieron reconocer el premio
+240|4/4|Edgardo Silveyra|Con la generación del canje.||||No me reconocen el premio
+241|4/4|Edgardo Silveyra|Con la generación del canje.||||No me quisieron hacer el canje
+242|4/4|Veronica morales|Con la generación del canje.||||No me enviaron el código de canje
+243|4/4|Mariano Aquino|Con la ubicación.|||El mapa no devuelve locales cercanos.|
+244|4/4|Florencia Russo|El local no conoce la promoción||||
+245|4/4|Andrea Muñoz|Con la generación del canje.||||Libertad de Rosario dice que no están autorizados para cambiar los packs
+246|4/4|Damian aranciva|No quieren canjear mi premio||||
+247|4/4|Silvana Arias|El autoservicio desconoce la promoción||||
+248|4/4|Lucia Ojeda|Con mi premio.|🍺 Cervezas (4 pack latón)|No me quisieron canjear.||
+249|4/4|Juan Guerrero|Los lugares no me quisieron cambiar el pack||||
+250|4/4|JUAN GUERRERO|Los lugares no me quisieron cambiar el pack||||
+251|4/4|Dario Chamorro|Con la ubicación.|||Libertad Rosario dice que no son punto de canje|
+252|4/4|Carlos Romero|El local seleccionado dice no tener centro de canje||||
+253|4/4|Vanesa Diaz|Libertad de Rosario dice que no son un centro de canje||||
+254|4/4|Lisandro Jaurena|Con mi premio.|🍺 Cervezas (4 pack latón)|No me quisieron canjear.||
+255|4/4|Adriana villan|Con mi premio.|🍺 Cervezas (4 pack latón)|No me quisieron canjear.||
+256|4/4|Cristian morales|Con la generación del canje.||||No me quisieron dar el premio en el local
+257|4/4|Cristian Cáceres|Con la ubicación.|||Desconexión cuando envié la ubicación|
+258|4/4|Matías|Con mi premio.|🍺 Cervezas (4 pack latón)|No me quisieron canjear.||
+259|4/4|José figueroa|No quieren cambiar en libertad||||
+260|4/4|Jorge Espinoza|Con la ubicación.|||El local dice que no está vinculado con la promoción|
+261|4/4|Romina olmos|Con mi premio.|🍺 Cervezas (4 pack latón)|No me quisieron canjear.||
+262|4/4|Meli Nicolas|Con la generación del canje.||||Los puntos de canje no están enterados de la promo
+263|4/4|Vanesa Ripoll|Con la generación del canje.||||El lugar que me indicaron no conoce la promo
+264|4/4|Vanesa Ripoll|Con la generación del canje.||||El lugar que me indicaron no conoce la promo
+265|4/4|Torres Gabriela|Con mi premio.|🍺 Cervezas (4 pack latón)|El comercio dice no estar adherido.||
+266|4/4|Eliana Bogado|Con mi premio.|🍺 Cervezas (4 pack latón)|No me quisieron canjear.||
+267|4/4|Facundo Guelis|Con mi premio.|🍺 Cervezas (4 pack latón)|No me quisieron canjear.||
+268|4/4|Pablo Benedetto|No tienen conocimiento de la promo el local de opción||||
+269|4/4|Jorge Espinoza|Con mi premio.|🍺 Cervezas (4 pack latón)|No me quisieron canjear.||
+270|4/4|Rocio Navarrete|Con la generación del canje.||||Muchas sucursales dicen que no canjean o no tienen stock
+271|4/4|Nicolas Martínez|Con la ubicación.|||No figura la ubicación.|
+272|4/4|María Mori|Con la ubicación.|||Libertad y Carrefour no canjean promos|
+273|4/4|Luciano Vallejos|Con mi premio.|🍺 Cervezas (4 pack latón)|No me quisieron canjear.||
+274|4/4|Jonatan fabian|No hay stock donde decidí hacer el canje||||
+275|4/4|Juan hipperdinger|Con la generación del canje.||||No me da locales cercanos donde canjear
+276|4/4|Edimaria Silva|Con mi premio.|🍺 Cervezas (4 pack latón)|No me quisieron canjear.||
+277|4/4|Godoy Andrea|Con mi premio.|🍺 Cervezas (4 pack latón)|No me quisieron canjear.||
+278|4/4|Jonatan fabian|Con la ubicación.|||No figura la ubicación.|
+279|4/4|Dali Vidal|Con la generación del canje.||||Me dice que tiene un problema para indicarme cómo canjear mi premio
+280|4/4|Jorge Alvarez|Con mi premio.|🍺 Cervezas (4 pack latón)|No me quisieron canjear.||
+281|4/4|Alvarez Jorge|No me pasaron el código de canje||||
+282|4/4|Federico Ochoa|Con la ubicación.|||El mapa no devuelve locales cercanos.|
+283|4/4|Ricardo cantoni|Con la generación del canje.||||Se perdió la conexion
+284|4/4|Nicolas Fernandez|Con la generación del canje.||||Elegí comercio de barrio y nunca me dieron el número de canje
+285|4/4|Fernando oro|Con la generación del canje.||||Código con letras pero en Carrefour dicen que debe ser todo números
+286|4/4|Federico Ochoa|Con la generación del canje.||||Cargué el código y dice se cortó la conexion
+287|4/4|Pablo Ezequiel caro|No conocen de la promo||||
+288|4/4|Pablo Ezequiel caro|No conocen de la oferta||||
+289|4/4|Pablo Ezequiel caro|No conocen de la promo y no pude canjear||||
+290|4/4|Carlos Ojeda|Con la generación del canje.||||no pude terminar de canjear el premio
+291|4/4|Jonatan del valle|Con la ubicación.|||No trabajan la promo|
+292|4/4|Jonatan del valle|Con la ubicación.|||No trabajan la promo|
+293|4/4|Romina Sanchez|Con la generación del canje.||||Carrefour solo canjea 4 latas de 710 pero el premio es un six pack. 5 premios sin poder canjear
+294|4/4|Antonella Ortego|Con la ubicación.|||Me equivoqué de dirección|
+295|4/4|Cintia Rul|Con la generación del canje.||||no me da el código
+296|4/4|Brisa godoy|Con la ubicación.|||El mapa no devuelve locales cercanos.|
+297|4/4|Romina Flores|El comercio no reconoce la promo por lo tanto no me canjea los pack||||
+298|4/4|Clementina Pautasso|Con la ubicación.|||El mapa no devuelve locales cercanos.|
+299|4/4|Romina Flores|El comercio no reconoce la promo||||
+300|4/4|Romina Flores|El comercio no reconoce la promo||||
+301|4/4|Cintia Rul|Con la generación del canje.||||no me da el código de canje
+302|4/4|Clementina Pautasso|Con la ubicación.|||El mapa no devuelve locales cercanos.|
+303|4/4|Gabriela salas|Con mi premio.|🍺 Cervezas (4 pack latón)|No me quisieron canjear.||
+304|4/4|Agustin Ballesteros|Con la generación del canje.||||Cuando envié mi ubicacion tuvo un error
+305|4/4|Paola rossi|Con la generación del canje.||||Inconveniente con el canje
+306|4/4|Lorena Erbes|Con la ubicación.|||El mapa no devuelve locales cercanos.|
+307|4/4|Leonardo Gurdulich|Con la ubicación.|||El mapa no devuelve locales cercanos.|
+308|4/4|Gloria Galeano|El código figura en la chapa pero al cargarlo figura como invalido||||
+309|4/4|Andrea Fernández|Tengo 4 latas con códigos inexistentes y me acusan de fraude||||
+310|4/4|Matias Mansilla|Con la generación del canje.||||Hubo un inconveniente según WhatsApp de Quilmes
+311|4/4|Facundo hidalgo|Con la ubicación.|||El mapa no devuelve locales cercanos.|
+312|4/4|María Rojas|Con la ubicación.|||Ningún kiosco de la zona reconoció la promo|
+313|4/4|Maria Rojas|No hay negocio en la zona que reconozca la promo||||
+314|4/4|María Rojas|Con la ubicación.|||No figura el nombre del kiosco y los negocios no reconocen la promo|
+315|4/4|Ezequiel Perez|Con la ubicación.|||El mapa no devuelve locales cercanos.|
+316|4/4|Nadia Páez|Con la generación del canje.||||Puse mi ubicación y me respondió que había un problema
+317|4/4|Facundo hidalgo|Con la ubicación.|||El mapa no devuelve locales cercanos.|
+318|4/4|Ezequiel Perez|Con la ubicación.|||El mapa no devuelve locales cercanos.|
+319|4/4|Nadia Páez|Con la generación del canje.||||Envié 2 codigos premiados pero no puedo canjearlos
+320|4/4|Diego guzman|Con la generación del canje.||||No puedo retirar mi premio
+321|4/4|Mariela Cangelosi|Me indican que es incorrecto el código y es ese||||
+322|4/4|Camila Rodriguez|Con la ubicación.|||El mapa no devuelve locales cercanos.|
+323|4/4|Benjamin Sanagua|Con mi premio.|🍺 Cervezas (4 pack latón)|No me quisieron canjear.||
+324|4/4|Leisa cañete|Se perdió la conexión||||
+325|4/4|Miguel Robles|Con la generación del canje.||||No sabían del canje
+326|4/4|Lucia gomez|Sucursal no adherida||||
+327|4/4|Lucia gomez|Con mi premio.|🍺 Cervezas (4 pack latón)|No está adherido||
+328|4/4|Lucia Gomez|Con mi premio.|🍺 Cervezas (4 pack latón)|Libertad no está adherido||
+329|4/4|Nicolas Fernandez|Me bloquearon. No se distinguen bien las letras en el código||||
+330|4/4|Lucia Gomez|Con mi premio.|🍺 Cervezas (4 pack latón)|Libertad no está adherido, me gané 3 pack||
+331|4/5|Rolando Balbuena|Con la ubicación.|||El mapa no devuelve locales cercanos.|
+332|4/5|Eliana Figueroa|Con la ubicación.|||El mapa no devuelve locales cercanos.|
+333|4/5|Guillermina Gasparello|Con la ubicación.|||Me equivoqué al presionar la ubicación|
+334|4/5|Juan di santolo|Con la ubicación.|||No figura la ubicación.|
+335|4/5|Lisandro Jaurena|Con mi premio.|🍺 Cervezas (4 pack latón)|No me quisieron canjear.||
+336|4/5|Ernesto Orozco|Con la ubicación.|||El mapa no devuelve locales cercanos.|
+337|4/5|Noelia Fernández|Con mi premio.|🍺 Cervezas (4 pack latón)|No me quisieron canjear.||
+338|4/5|Noelia Fernández|Con mi premio.|🍺 Cervezas (4 pack latón)|No me quisieron canjear.||
+339|4/5|Mariano Aquino|Con la ubicación.|||El mapa no devuelve locales cercanos.|
+340|4/5|Francisco Gonzalez|Con la generación del canje.||||No me genera el código de canje
+341|4/5|José formaggini|Con la generación del canje.||||No hay lugar de canje
+342|4/5|Evelyn cuello|El Libertad dice que no son centro de canje||||
+343|4/5|Evelyn cuello|Quise canjear en Libertad y dijeron que no son centro de canje||||
+344|4/5|Evelyn cuello|Quise canjear en Libertad y dijeron que no son centro de canje||||
+345|4/5|Diego Muñoz|Con la generación del canje.||||Envío de código de canje
+346|4/5|Fernando oro|Con la generación del canje.||||Código con letras y números pero en Carrefour dicen que debe ser solo números
+347|4/5|Evelyn cuello|Quise canjear en Libertad y dijeron que no son centro de canje||||
+348|4/5|Evelyn cuello|Quise canjear en Libertad y dijeron que no son centro de canje||||
+349|4/5|Evelyn cuello|Quise canjear en Libertad y dijeron que no son centro de canje||||
+350|4/5|Cecilia Medina|El Libertad no hace canjes||||
+351|4/5|Miguel racedo|Con la generación del canje.||||No reconocen la promoción
+352|4/5|Fernando Gonzez|Con la generación del canje.||||No se pudo completar el código único de canje
+353|4/5|Yuliana Martin|Me sale que el código es incorrecto y es el que está en la lata||||
+354|4/5|Melisa hofsteter|Con la ubicación.|||No figura la ubicación.|
+355|4/5|Melisa hofsteter|Con la generación del canje.||||No me deja actualizar la ubicación para retirar mi premio
+356|4/5|Viviana Estela|Con la generación del canje.||||No confirmé la ubicación y quiero cambiarla pero no me deja
+357|4/5|Mauricio Ugolini|Con mi premio.|🍺 Cervezas (4 pack latón)|El comercio no cuenta con disponibilidad.||
+358|4/5|Gabriel Morello|Con la generación del canje.||||
+359|4/5|Samantha Amoruso|No figura ningún código en ninguno de mis latones||||
+360|4/5|Gabriela Guliez|Con la generación del canje.||||No me dió el número de canje
+361|4/5|Rodrigo Rubio|En el centro de canje no reconocen la promoción||||
+362|4/5|Eduardo Ojeda|Los negocios desconocen esta campaña de quilmes||||
+363|4/5|Eduardo Ojeda|Los negocios desconocen esta campaña de quilmes||||
+364|4/5|Cristian|Con la ubicación.|||No figura la ubicación.|
+365|4/5|Claudia Mazzucotelli|Con la generación del canje.||||Carrefour no participa de promos de quilmes
+366|4/5|Ajna|Con mi premio.|🍺 Cervezas (4 pack latón)|En wsp no me genera el canje||
+367|4/5|Ajna jaramillo|Con la generación del canje.||||Se me fue la conexión durante el proceso y el código ya fue usado
+368|4/5|Valentina Peralta|Con la generación del canje.||||No me tomó el código de canje
+369|4/5|Melisa Hartman|Con mi premio.|🍺 Cervezas (4 pack latón)|El comercio no cuenta con disponibilidad.||
+370|4/5|Andrea Arnau|Con la generación del canje.||||Cuando fui a canjear el cupón no está disponible
+371|4/5|Melisa Hartman|Con mi premio.|🍺 Cervezas (4 pack latón)|El comercio no cuenta con disponibilidad.||
+372|4/5|Cristian Tipliski|Con mi premio.|🍺 Cervezas (4 pack latón)|No me quisieron canjear.||
+373|4/5|Gustavo Galtieri|No me toma el código y encima me bloqueó||||
+374|4/5|Ana Carla Facca|Con la ubicación.|||No figura la ubicación.|
+375|4/5|Oriana Poblete|Me dice que complete el formulario seguro por mi ubicación||||
+376|4/5|Samantha Amoruso|Con la generación del canje.||||Se perdió la conexión y no me brindó el código
+377|4/5|Ana Carla Facca|Con la ubicación.|||No figura la ubicación.|
+378|4/5|Andrés Franco|Con la generación del canje.||||Problema al canjear
+379|4/5|Ana Ester|Con la ubicación.|||No figura la ubicación.|
+380|4/5|Ana Ester|Con la ubicación.|||No figura la ubicación.|
+381|4/5|Marcelo Poblete|Me dice que tiene un problema seguro con la ubicación||||
+382|4/5|Evelyn cuello|El local donde concurrí no realiza canje de esta promoción||||
+383|4/5|Ezequiel Domínguez|Dicen no conocer la promoción y no me aceptan el cambio||||
+384|4/5|Flavia Pacifico|Con la generación del canje.||||Fue respuesta automática
+385|4/5|Ana Ester|Con la ubicación.|||No figura la ubicación.|
+386|4/5|Ana Ester|Con la ubicación.|||No figura la ubicación.|
+387|4/5|Gabriel González|Con la generación del canje.||||Gané dos pack y no me da la opción de poder retirar mi premio
+388|4/5|Claudia Rubattino|Con mi premio.|🍺 Cervezas (4 pack latón)|La ubicación||
+389|4/5|santiago garat|Con la generación del canje.||||no me da código para retirar
+390|4/5|Marcelo Gomez|Con la ubicación.|||No figura la ubicación.|
+391|4/5|Daiana González|Con la generación del canje.||||Problema de stock
+392|4/5|Daiana González|Con la generación del canje.||||Problema de stock
+393|4/5|Axel legler|Con mi premio.|🍺 Cervezas (4 pack latón)|No me quisieron canjear.||
+394|4/5|Samanta Fabio|Con la generación del canje.||||Elegí Libertad y me dijeron que no tienen plan de canje
+395|4/5|Mariana gil|Con la ubicación.|||El mapa no devuelve locales cercanos.|
+396|4/5|Magali marquez|El local no me quiere canjear||||
+397|4/5|Claudio gabriel|Con la generación del canje.||||No me da el código de canje
+398|4/5|Damian Muller|Con la ubicación.|||No figura la ubicación.|
+399|4/5|Joaquin morado|Con la generación del canje.||||No se me envió el código de canje
+400|4/5|Carlos Martinez|Con la generación del canje.||||Cuando indiqué la ubicación se tildó la página
+401|4/5|Alberto Solorzano|Con la ubicación.|||El mapa no devuelve locales cercanos.|
+402|4/5|Fernando mendoza|Con la generación del canje.||||En el libertad no tienen centro de canje
+403|4/5|Fernando mendoza|Con la generación del canje.||||En el libertad no tienen centro de canje
+404|4/5|Fernando mendoza|Con la generación del canje.||||En el libertad no tienen centro de canje
+405|4/5|Braian candia|Con la generación del canje.||||Dice que se perdió la conexión
+406|4/5|Gladys Ibáñez|Con la generación del canje.||||No me dice dónde o cuándo retirar mi premio
+407|4/5|Lucas fabio|Con la generación del canje.||||Libertad dice que no tienen punto de retiro
+408|4/5|Silvio Marazzita|Con la generación del canje.||||En el negocio no tienen idea de cómo entregarme los packs
+409|4/5|Diego Arias|Con la generación del canje.||||No le permite al cajero de Carrefour ingresar el código
+410|4/5|Diego Arias|Con la generación del canje.||||No le acredita el código al cajero
+411|4/5|Gustavo Pedemonte|Con mi premio.|🍺 Cervezas (4 pack latón)|Se cortó la conexión cuando iban a darme el código||
+412|4/5|Aldana guarino|Con la generación del canje.||||Ninguno de los lugares de retiro acepta darme el premio
+413|4/5|Aldana guarino|Con la ubicación.|||No aceptan cambiar los premios|
+414|4/5|Darío Ortiz|Libertad no tiene la promoción||||
+415|4/5|Marisa|Con la ubicación.|||No figura la ubicación.|
+416|4/5|Oscar scaffidi|Con mi premio.|🍺 Cervezas (4 pack latón)|No me quisieron canjear.||
+417|4/5|Oscar scaffidi|Con mi premio.|🍺 Cervezas (4 pack latón)|No me quisieron canjear.||
+418|4/5|Oscar scaffidi|Con mi premio.|🍺 Cervezas (4 pack latón)|No me quisieron canjear.||
+419|4/5|Oscar scaffidi|Con mi premio.|🍺 Cervezas (4 pack latón)|No me quisieron canjear.||
+420|4/5|MARCOS SALDAÑO|Con la generación del canje.||||En el centro de canje desconocen la promoción
+421|4/5|Eduardo ALCARAZ|Con mi premio.|🍺 Cervezas (4 pack latón)|No me quisieron canjear.||
+422|4/5|Lucas Escudero|Con la generación del canje.||||No me toman el canje porque faltan dígitos
+423|4/5|Eduardo ALCARAZ|Con mi premio.|🍺 Cervezas (4 pack latón)|No me quisieron canjear.||
+424|4/5|Leonel farina|Con la generación del canje.||||Ninguno quiere continuar
+425|4/5|Tatiana Seimandi|Con la generación del canje.||||Se perdió la conexión y no me dio el código de canje
+426|4/5|Cecilia Rossetti|No hay stock||||
+427|4/5|Leonel farina|Con la generación del canje.||||Se cortó la conexión
+428|4/5|Mirian Pereyra|Con la generación del canje.||||El local dice no saber de la promoción
+429|4/5|Catango|El local no tiene la promoción (Libertad Rosario)||||
+430|4/5|Marisa Brunelli|Con la generación del canje.||||No me enviaron el código
+431|4/5|Javier Ortigoza|Con la ubicación.|||No es distribuidora de canje|
+432|4/5|Jesús Ramírez|Con mi premio.|🍺 Cervezas (4 pack latón)|No me mandaron código||
+433|4/5|Paola rossi|Con la generación del canje.||||Inconveniente p recibir canje
+434|4/5|Marisa bassini|Con la ubicación.|||No figura la ubicación.|
+435|4/5|axel bobzin|Con la generación del canje.||||Los locales dicen que no tienen ninguna promoción
+436|4/5|Bassini Marisa|Con mi premio.|🍺 Cervezas (4 pack latón)|Estaba mal mi ubicación y no me mandaron el código||
+437|4/5|Bassini Marisa|Con la ubicación.|||No figura la ubicación.|
+438|4/5|Ana Laura chochoy|Con la generación del canje.||||Libertad de Rosario dice que no son centro de canje
+439|4/5|Joaquín González|Con mi premio.|🍺 Cervezas (4 pack latón)|No me quisieron canjear.||
+440|4/5|Joaquín González|Con mi premio.|🍺 Cervezas (4 pack latón)|No me quisieron canjear.||
+441|4/5|Gerardo dangelo|Con la generación del canje.||||No toma el código el sistema del local de canje
+442|4/5|Gerardo dangelo|Con la generación del canje.||||No toma el código de canje el sistema del punto de retiro
+443|4/5|Agustin maggio|No saben de la promoción en el lugar de retiro||||
+444|4/5|Leandro Paz|Con mi premio.|🍺 Cervezas (4 pack latón)|No me quisieron canjear.||
+445|4/5|Leandro Paz|Con mi premio.|🍺 Cervezas (4 pack latón)|No me quisieron canjear.||
+446|4/5|María Sosa|Con mi premio.|🍺 Cervezas (4 pack latón)|No me quisieron canjear.||
+447|4/5|Lautaro Sayavedra|Con mi premio.|🍺 Cervezas (4 pack latón)|No me quisieron canjear.||
+448|4/5|Nadia Páez|Con la ubicación.|||El mapa no devuelve locales cercanos.|
+449|4/5|Ernesto maldonado|13 packs para canjear y en mi ciudad no saben de la promo||||
+450|4/5|Daniela gomez|Con la generación del canje.||||Al confirmar lugar de canje dice que no entendió el mensaje
+451|4/6|Benjamín Sanagua|Con mi premio.|🍺 Cervezas (4 pack latón)|No me quisieron canjear.||
+452|4/6|daniel della villa|Con mi premio.|🍺 Cervezas (4 pack latón)|No me quisieron canjear.||
+453|4/6|Victor Castrillo|Con la generación del canje.||||Los tres puntos de canje no reconocen la promoción
+454|4/6|Victor Lumini|Con mi premio.|🍺 Cervezas (4 pack latón)|Mi promo era la del Oktoberfest, premio incorrecto.||
+455|4/6|Erica churquina|Con la ubicación.|||No figura la ubicación.|
+456|4/6|María Prino|Con la generación del canje.||||El comercio no estaba enterado que había una promo
+457|4/6|Gastón seija|Con la generación del canje.||||No tienen la promo de canje
+458|4/6|Flavio arduzzi|Con la generación del canje.||||El comercio no realizaba el canje
+459|4/6|Flavio arduzzi|Con la generación del canje.||||El comercio no realizaba el canje
+460|4/6|Flavio arduzzi|Con la generación del canje.||||El comercio no realizaba el canje
+461|4/6|Carlos martinez|Con mi premio.|🍺 Cervezas (4 pack latón)|Al comercio le figura que el código no es válido.||
+462|4/6|Victor Castrillo|Con la generación del canje.||||Los tres puntos de canje no reconocen la promoción
+463|4/6|Lorena Flores|Con la ubicación.|||El mapa no devuelve locales cercanos.|
+464|4/6|Maria banno|Con la generación del canje.||||Me gané un pack, envié ubicación y hubo error de conexión
+465|4/6|Lorena Flores|Con la generación del canje.||||Tuve un problema con el canje del premio
+466|4/6|Lorena Flores|Con la generación del canje.||||Inconveniente con el canje del premio
+467|4/6|Ezequiel Martínez|Con mi premio.|🍺 Cervezas (4 pack latón)|No me quisieron canjear.||
+468|4/6|Guillermo Gomez|Con la generación del canje.||||Tuve problemas con el canje del premio
+469|4/6|Laura longo|Con la ubicación.|||El mapa no devuelve locales cercanos.|
+470|4/6|Diego Gonzalez|Con la generación del canje.||||En Carrefour no tienen ni idea de la promo
+471|4/6|Maximiliano solorza|Con la generación del canje.||||Se perdió la conexión
+472|4/6|Marisol reyes|Con la generación del canje.||||No me mandan el código
+473|4/6|Alex Pucheta|Con la generación del canje.||||Libertad de Rosario dice que no canjean
+474|4/6|John Gallagher|Con la generación del canje.||||Me dieron tarjeta roja pero el código era correcto
+475|4/6|Ezequiel Farley|Con la generación del canje.||||Se perdió la conexión
+476|4/6|Axel manzur|Con la generación del canje.||||Elegí negocio de barrio y el sistema me dio error
+477|4/6|Ariel Peveri|Con la generación del canje.||||Problemas de generación de código para retiro del pack
+478|4/6|Ezequiel Farley|Con la ubicación.|||El mapa no devuelve locales cercanos.|
+479|4/6|Nicolas quiroz|Con la generación del canje.||||No carga
+480|4/6|Elio Aybar|Con mi premio.|🍺 Cervezas (4 pack latón)|No me quisieron canjear.||
+481|4/6|Elio Aybar|Con mi premio.|🍺 Cervezas (4 pack latón)|El comercio no cuenta con disponibilidad.||
+482|4/6|Guillermo Favotti|Con la ubicación.|||La ubicación detectada no es correcta.|
+483|4/6|Roman Caceres|Con la generación del canje.||||no se registró mi ubicación para retirar el premio
+484|4/6|Alcides Calderon|Con la generación del canje.||||Me dice que gané un pack pero al enviar ubicación hay un problema
+485|4/6|Verónica|Con la generación del canje.||||Se cortó la comunicación
+486|4/6|Veronica Rubino|Con la generación del canje.||||Libertad dice que NO es un centro de canje
+487|4/6|Veronica Rubino|Con la generación del canje.||||Libertad dice que NO es un centro de canje
+488|4/6|Hugo Rubino|Con la generación del canje.||||Libertad Rosario dice que NO es un centro de canje
+489|4/6|Sebastián Pereyra|Con mi premio.|🍺 Cervezas (4 pack latón)|No me quisieron canjear.||
+490|4/6|Cecilia Ojeda|Con la generación del canje.||||No me mandó el código
+491|4/6|Leonel Aro|Con la generación del canje.||||Problema con el canje
+492|4/6|Alejandra Coria|Con mi premio.|🍺 Cervezas (4 pack latón)|El comercio no cuenta con disponibilidad.||
+493|4/6|María Arlettaz|Con la generación del canje.||||No hay comercio de canje
+494|4/6|Rocío Gallo|Con la generación del canje.||||No me dio el número o código para el canje
+495|4/6|Rafael Di Gangi|Con mi premio.|🍺 Cervezas (4 pack latón)|El comercio no cuenta con disponibilidad.||
+496|4/6|mariano aquino|Con la generación del canje.||||No hay comercio cerca de la ubicación (Bariloche)
+497|4/6|mariano aquino|Con la generación del canje.||||No hay canje según mi ubicación (Bariloche)
+498|4/6|Cristian Ramírez|Con la generación del canje.||||El encargado del local no sabe de la promo
+499|4/6|Sergio guerra|Con la ubicación.|||La ubicación detectada no es correcta.|
+500|4/6|Cristian Ramírez|Con la generación del canje.||||El local no sabe de la promoción y no puede entregar el premio
+501|4/6|Vanesa Algarrilla|Con la ubicación.|||La ubicación detectada no es correcta.|
+502|4/6|Vanesa Algarrilla|Con la ubicación.|||La ubicación detectada no es correcta.|
+503|4/6|Ayelen Moya|Con mi premio.|🍺 Cervezas (4 pack latón)|El comercio no cuenta con disponibilidad.||
+504|4/6|Madelaine Galindo|Con la ubicación.|||El mapa no devuelve locales cercanos.|
+505|4/6|Gabriela Guliez|Con la generación del canje.||||El WhatsApp no me dió número de canje
+506|4/6|Fabián Muñoz|Con la generación del canje.||||El local no estaba enterado de la promo (Bariloche)
+507|4/6|Lucas Paredes|Con la ubicación.|||La ubicación detectada no es correcta.|
+508|4/6|Emiliano peralta|Con mi premio.|🍺 Cervezas (4 pack latón)|El comercio no cuenta con disponibilidad.||
+509|4/6|Roque krutli|Con la generación del canje.||||Los locales de canje dicen que no hay promo
+510|4/6|Claudio ayala|Con la generación del canje.||||Perdí el chat y no puedo recuperar el código de retiro
+511|4/6|Claudio ayala|Con la generación del canje.||||No puedo recuperar el código de canje porque se me borró el chat
+512|4/6|Claudio ayala|Con la generación del canje.||||Problema con el código de canje, se me borró el chat
+513|4/6|Alois Venyercsan|Con mi premio.|🍺 Cervezas (4 pack latón)|No me quisieron canjear.||
+514|4/6|Alois Venyercsan|Con mi premio.|🍺 Cervezas (4 pack latón)|No me quisieron canjear.||
+515|4/6|Lucas Lopez|Con la ubicación.|||El local desconoce la promoción|
+516|4/6|Isaias Loza|Con la ubicación.|||La ubicación detectada no es correcta.|
+517|4/6|Nicolas Altamirano|Con la generación del canje.||||El lugar indicado para el canje no canjea
+518|4/6|Gustavo Swidersky|Con la generación del canje.||||Quise cambiar el lugar del canje y me dio este formulario
+519|4/6|Adrian Miranda|Con la generación del canje.||||El local desconoció la promoción y no realizó la entrega
+520|4/6|Florencia lagomarsino|Con la generación del canje.||||En el local dijeron que esa promoción no existía
+521|4/6|Lucas flores|Con mi premio.|🍺 Cervezas (4 pack latón)|No me quisieron canjear.||
+522|4/6|Juan Luis Guerra|Con la generación del canje.||||El vendedor desconoce la promo y dice que ya venció
+523|4/6|Omar torres|Con la generación del canje.||||No me llegó el código de canje
+524|4/6|Avila katherina|Con la generación del canje.||||Ninguno de los códigos está en la base de datos
+525|4/6|Fidel galeano|Con la ubicación.|||No se envía|
+526|4/6|Avila katherina|Con la generación del canje.||||Pongo los códigos y no figuran en la base. Me bloquearon con tarjeta roja
+527|4/6|Carolina Cáceres|Con la generación del canje.||||Desconocen cómo es la promoción y no responden
+528|4/6|Wendy Giardullo|Con la generación del canje.||||Me quedé sin conexión
+529|4/6|Leonel ruiz|Con la generación del canje.||||En ninguna sucursal me dieron el premio
+530|4/6|Leonel ruiz|Con la generación del canje.||||Los 3 locales no lo recibieron porque no les avisaron nada
+531|4/6|Cristian zapata|Con la generación del canje.||||Mandé la ubicación y había problema con el canje
+532|4/6|Ariel Peveri|Con la generación del canje.||||El sistema no me entregó el código para retirarlo
+533|4/6|Naim baroni|Con mi premio.|🍺 Cervezas (4 pack latón)|Mi madre borró el chat y ahora dice que ya se canjeó||
+534|4/7|Sergio Quiroz|Con mi premio.|🍺 Cervezas (4 pack latón)|No me quisieron canjear.||
+535|4/7|Martin calbosa|Con mi premio.|🍺 Cervezas (4 pack latón)|No me quisieron canjear.||
+536|4/7|Colmenares lucas|Con mi premio.|🍺 Cervezas (4 pack latón)|No me quisieron canjear.||
+537|4/7|Wendy Giardullo|Con la generación del canje.||||Al cargar código y mandar ubicación saltó que se perdió la conexión
+538|4/7|Manuel Madero|Con la generación del canje.||||El autoservicio no conoce la promoción
+539|4/7|Manuel Madero|Con la generación del canje.||||Gervaso no reconoce la promoción
+540|4/7|Manuel Madero|Con la generación del canje.||||Gervaso no reconoce nada de la promo mundial
+541|4/7|Matías Rivadero|Con mi premio.|🍺 Cervezas (4 pack latón)|No me quisieron canjear.||
+542|4/7|Manuel Madero|Con la generación del canje.||||Gervaso no reconoce nada de la promo mundial
+543|4/7|Manuel Madero|Con la generación del canje.||||Gervaso no reconoce nada de la promo mundial
+544|4/7|Manuel Madero|Con la generación del canje.||||Gervaso no reconoce nada de la promo mundial
+545|4/7|Manuel Madero|Con la generación del canje.||||Gervaso no reconoce nada de la promo mundial`;
+
+function parseData(){
+  return RAW.trim().split('\n').map(line=>{
+    const [id,fecha,nombre,problema,premio,detallePremio,detalleUbicacion,detalleCanje]=line.split('|');
+    const p=(problema||'').toLowerCase(),dp=(detallePremio||'').toLowerCase(),du=(detalleUbicacion||'').toLowerCase(),dc=(detalleCanje||'').toLowerCase(),all=p+dp+du+dc;
+    let categoria='Otro / Indefinido',subcategoria='';
+    if(p.includes('con mi premio')||p.includes('mi premio')){
+      categoria='🍺 Problema con el Premio';
+      if(dp.includes('no me quisieron')||all.includes('no me quisieron')) subcategoria='Local no canjea';
+      else if(dp.includes('no cuenta con disponibilidad')||all.includes('sin stock')||all.includes('no hay stock')) subcategoria='Sin stock en el local';
+      else if(dp.includes('no es válido')||dp.includes('no es ganador')||all.includes('inválido')) subcategoria='Código inválido en el local';
+      else if(all.includes('obliga a comprar')) subcategoria='Condición de venta abusiva';
+      else subcategoria='Otro problema con premio';
+    } else if(p.includes('con la ubicación')||p.includes('ubicación')){
+      categoria='📍 Problema de Ubicación';
+      if(du.includes('no devuelve locales')) subcategoria='Mapa sin resultados';
+      else if(du.includes('no figura')) subcategoria='Ubicación no encontrada';
+      else if(du.includes('no es correcta')||du.includes('incorrecta')) subcategoria='Ubicación incorrecta detectada';
+      else if(du.includes('no conoce')||du.includes('no participa')||du.includes('no trabajan')||du.includes('no es distribuidora')||du.includes('no está vinculado')) subcategoria='Local no adherido';
+      else if(du.includes('conexión')||du.includes('se corto')) subcategoria='Error de conexión al enviar';
+      else subcategoria='Otro error de ubicación';
+    } else if(p.includes('con la generación del canje')||p.includes('canje')){
+      categoria='🔄 Problema con Generación de Canje';
+      if(dc.includes('conexión')||dc.includes('corto')||dc.includes('internet')) subcategoria='Error de conexión';
+      else if(dc.includes('no me quisieron')||dc.includes('no canjean')||dc.includes('no reconocen')||dc.includes('no conocen')||dc.includes('no hacen')||dc.includes('no tienen la promo')||dc.includes('no son')||dc.includes('no saben')||dc.includes('no estaban')||dc.includes('no están')||dc.includes('no estaba')) subcategoria='Local no adherido / desconoce promo';
+      else if(dc.includes('no me dió')||dc.includes('no me mandaron')||dc.includes('no me llegó')||dc.includes('no me envió')||dc.includes('no me genera')||dc.includes('no me pasaron')||dc.includes('no me da el código')) subcategoria='No recibió código de canje';
+      else if(dc.includes('stock')) subcategoria='Sin stock';
+      else if(dc.includes('cambiar')||dc.includes('actualizar')||dc.includes('no me deja')) subcategoria='No puede modificar ubicación de canje';
+      else subcategoria='Otro problema de canje';
+    } else if(all.includes('código')&&(all.includes('incorrecto')||all.includes('no está en la base')||all.includes('no figura')||all.includes('inválido')||all.includes('bloquea')||all.includes('tarjeta roja'))){
+      categoria='❌ Código Inválido / Bloqueo';
+      subcategoria=all.includes('tarjeta roja')||all.includes('bloqueo')||all.includes('bloquean')?'Tarjeta Roja / Bloqueado':'Código no reconocido';
+    } else if(all.includes('libertad')||all.includes('carrefour')||all.includes('no conocen la promo')||all.includes('no conoce la promo')||all.includes('no saben')||all.includes('no están adheridos')){
+      categoria='🔄 Problema con Generación de Canje';
+      subcategoria='Local no adherido / desconoce promo';
+    }
+    return{id:parseInt(id),fecha,nombre:nombre||'',problema:problema||'',premio,detallePremio,detalleUbicacion,detalleCanje,categoria,subcategoria};
+  });
+}
+
+const allData=parseData();
+document.getElementById('total-count').textContent=allData.length;
+
+// Populate cat filter
+const catSet=new Set(allData.map(r=>r.categoria));
+const selCat=document.getElementById('sel-cat');
+catSet.forEach(c=>{const o=document.createElement('option');o.value=c;o.textContent=c;selCat.appendChild(o);});
+
+// KPIs
+function buildKPIs(){
+  const counts={};
+  allData.forEach(r=>{counts[r.categoria]=(counts[r.categoria]||0)+1;});
+  const kpis=document.getElementById('kpis');
+  kpis.innerHTML='';
+  Object.entries(counts).forEach(([cat,n])=>{
+    const d=document.createElement('div');
+    d.className='kpi';
+    d.style.borderColor=activeCatFilter===cat?(CAT_COLORS[cat]||'#6366f1'):'transparent';
+    d.innerHTML=`<div class="kpi-n" style="color:${CAT_COLORS[cat]||'#6366f1'}">${n}</div><div class="kpi-label">${cat}</div>`;
+    d.onclick=()=>{activeCatFilter=activeCatFilter===cat?'Todas':cat;document.getElementById('sel-cat').value=activeCatFilter;applyFilters();};
+    kpis.appendChild(d);
+  });
+}
+buildKPIs();
+
+function applyFilters(){
+  const cat=document.getElementById('sel-cat').value;
+  const date=document.getElementById('sel-date').value;
+  const q=document.getElementById('search-input').value.toLowerCase();
+  activeCatFilter=cat;
+  buildKPIs();
+  filteredData=allData.filter(r=>{
+    const mc=cat==='Todas'||r.categoria===cat;
+    const md=date==='Todas'||matchDate(r.fecha,date);
+    const ms=!q||r.nombre.toLowerCase().includes(q)||r.problema.toLowerCase().includes(q)||(r.detalleCanje||'').toLowerCase().includes(q)||(r.detalleUbicacion||'').toLowerCase().includes(q);
+    return mc&&md&&ms;
+  });
+  document.getElementById('filtered-count').textContent=filteredData.length;
+  const hasFilters=cat!=='Todas'||date!=='Todas'||q;
+  document.getElementById('btn-clear').style.display=hasFilters?'block':'none';
+  currentPage=0;
+  renderActive();
+}
+
+function matchDate(fecha,filter){
+  if(filter==='3/16–3/31'){
+    const parts=fecha.split('/');
+    if(parts.length<2) return false;
+    const m=parseInt(parts[0]),d=parseInt(parts[1]);
+    return (m===3&&d>=16)||(m===3&&d<=31);
+  }
+  const [fm,fd]=filter.split('/');
+  const [rm,rd]=fecha.split('/');
+  return rm===fm&&rd===fd;
+}
+
+function clearFilters(){
+  document.getElementById('sel-cat').value='Todas';
+  document.getElementById('sel-date').value='Todas';
+  document.getElementById('search-input').value='';
+  applyFilters();
+}
+
+function switchTab(id,btn){
+  document.querySelectorAll('.tab-content').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('tab-'+id).classList.add('active');
+  btn.classList.add('active');
+  renderActive();
+}
+
+function renderActive(){
+  const active=document.querySelector('.tab-content.active');
+  if(!active) return;
+  const id=active.id.replace('tab-','');
+  if(id==='resumen') renderResumen();
+  else if(id==='tendencia') renderTendencia();
+  else if(id==='tabla') renderTabla();
+}
+
+function renderResumen(){
+  const counts={};
+  allData.forEach(r=>{counts[r.categoria]=(counts[r.categoria]||0)+1;});
+  const sorted=Object.entries(counts).sort((a,b)=>b[1]-a[1]);
+  const maxN=Math.max(...sorted.map(x=>x[1]));
+  document.getElementById('chart-cats').innerHTML=sorted.map(([cat,n])=>`
+    <div class="bar-row">
+      <div class="bar-label">${cat}</div>
+      <div class="bar-track">
+        <div class="bar-fill" style="width:${Math.max((n/maxN)*100,2)}%;background:${CAT_COLORS[cat]||'#6366f1'}"></div>
+        <span class="bar-n">${n}</span>
+      </div>
+    </div>`).join('');
+
+  const subcounts={};
+  filteredData.forEach(r=>{if(r.subcategoria) subcounts[r.subcategoria]=(subcounts[r.subcategoria]||0)+1;});
+  const subSorted=Object.entries(subcounts).sort((a,b)=>b[1]-a[1]);
+  const subTitle=activeCatFilter!=='Todas'?`Subcategorías · ${activeCatFilter}`:'Subcategorías · vista filtrada';
+  document.getElementById('subcat-title').textContent=subTitle;
+  if(subSorted.length){
+    const maxS=Math.max(...subSorted.map(x=>x[1]));
+    document.getElementById('chart-subcats').innerHTML=subSorted.map(([sub,n])=>`
+      <div class="bar-row">
+        <div class="bar-label">${sub}</div>
+        <div class="bar-track">
+          <div class="bar-fill" style="width:${Math.max((n/maxS)*100,2)}%;background:${CAT_COLORS[activeCatFilter]||'#6366f1'}"></div>
+          <span class="bar-n">${n}</span>
+        </div>
+      </div>`).join('');
+  } else {
+    document.getElementById('chart-subcats').innerHTML='<div class="no-data">Seleccioná una categoría para ver subcategorías.</div>';
+  }
+}
+
+function renderTendencia(){
+  const counts={};
+  filteredData.forEach(r=>{
+    const k=r.fecha;
+    counts[k]=(counts[k]||0)+1;
+  });
+  const sorted=Object.entries(counts).sort((a,b)=>a[0].localeCompare(b[0]));
+  if(!sorted.length){document.getElementById('chart-trend').innerHTML='<div class="no-data">Sin datos.</div>';return;}
+  const maxN=Math.max(...sorted.map(x=>x[1]));
+  const HEIGHT=140;
+  document.getElementById('chart-trend').innerHTML=sorted.map(([d,n])=>`
+    <div class="trend-col">
+      <div class="trend-n">${n}</div>
+      <div class="trend-bar" style="height:${Math.max((n/maxN)*HEIGHT,4)}px"></div>
+      <div class="trend-label">${d}</div>
+    </div>`).join('');
+}
+
+function renderTabla(){
+  const start=currentPage*PAGE_SIZE;
+  const paged=filteredData.slice(start,start+PAGE_SIZE);
+  const total=filteredData.length;
+  const totalPages=Math.ceil(total/PAGE_SIZE);
+  document.getElementById('table-info').textContent=`Mostrando ${paged.length} de ${total} resultados`;
+  document.getElementById('table-body').innerHTML=paged.map(r=>`
+    <tr>
+      <td style="color:#9ca3af;font-weight:600">${r.id}</td>
+      <td style="white-space:nowrap;color:#6b7280">${r.fecha}</td>
+      <td style="font-weight:500;max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${r.nombre}</td>
+      <td><span class="badge" style="background:${BAR_BG[r.categoria]||'#f3f4f6'};color:${CAT_COLORS[r.categoria]||'#374151'}">${r.categoria}</span></td>
+      <td style="color:#374151;font-size:12px;max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${r.subcategoria||'—'}</td>
+      <td style="color:#6b7280;max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${r.detalleCanje||r.detalleUbicacion||r.detallePremio||r.problema}</td>
+    </tr>`).join('');
+  const pg=document.getElementById('pagination');
+  if(totalPages>1){
+    pg.innerHTML=`
+      <button onclick="changePage(-1)" ${currentPage===0?'disabled':''}>← Anterior</button>
+      <span>Pág ${currentPage+1} / ${totalPages}</span>
+      <button onclick="changePage(1)" ${currentPage>=totalPages-1?'disabled':''}>Siguiente →</button>`;
+  } else {pg.innerHTML='';}
+}
+
+function changePage(dir){
+  const totalPages=Math.ceil(filteredData.length/PAGE_SIZE);
+  currentPage=Math.max(0,Math.min(totalPages-1,currentPage+dir));
+  renderTabla();
+}
+
+// Init
+applyFilters();
+</script>
+</body>
+</html>
